@@ -1,0 +1,44 @@
+18735
+muon: 23334 Energy: 41.214 MeV
+34244
+neutron_BG_event 38607 time(ns) 4.2471e+12
+38707
+52916
+58972
+muon: 66090 Energy: 25.8607 MeV
+neutron_BG_event 66090 time(ns) 7.28874e+12
+72150
+79173
+neutron_BG_event 112403 time(ns) 1.23695e+13
+115071
+neutron_BG_event 117534 time(ns) 1.29243e+13
+126645
+134207
+139562
+muon: 141739 Energy: 16.4387 MeV
+neutron_BG_event 141739 time(ns) 1.55702e+13
+166331
+183989
+216197
+222984
+muon: 245912 Energy: 29.4808 MeV
+neutron_BG_event 245912 time(ns) 2.67755e+13
+246463
+246681
+247513
+264654
+268684
+neutron_BG_event 271355 time(ns) 2.95412e+13
+277700
+285542
+286663
+288788
+314959
+346095
+346696
+350806
+neutron_BG_event 353904 time(ns) 3.83991e+13
+362556
+362966
+366207
+369766

@@ -1,0 +1,3 @@
+/sps/nemo/scratch/spratt/FalaiseSkeletonModules_maros_selection/mathis_reader/CMakeFiles/FalaiseSkeletonModules.dir
+/sps/nemo/scratch/spratt/FalaiseSkeletonModules_maros_selection/mathis_reader/CMakeFiles/edit_cache.dir
+/sps/nemo/scratch/spratt/FalaiseSkeletonModules_maros_selection/mathis_reader/CMakeFiles/rebuild_cache.dir

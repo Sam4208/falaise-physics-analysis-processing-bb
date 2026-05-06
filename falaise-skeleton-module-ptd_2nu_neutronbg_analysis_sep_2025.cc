@@ -1,0 +1,1359 @@
+#include <bayeux/dpp/chain_module.h>
+#include <falaise/snemo/datamodels/calibrated_data.h>
+#include <falaise/snemo/datamodels/particle_track_data.h>
+#include <falaise/snemo/datamodels/precalibrated_data.h>
+#include <falaise/snemo/datamodels/event_header.h>
+#include <falaise/snemo/datamodels/tracker_trajectory_solution.h>
+#include <falaise/snemo/datamodels/tracker_trajectory_data.h>
+#include <falaise/snemo/datamodels/tracker_clustering_data.h>
+#include <falaise/snemo/datamodels/tracker_cluster.h>
+#include <bayeux/mctools/base_step_hit.h>
+#include <bayeux/mctools/simulated_data.h>
+#include "TFile.h"
+#include "TTree.h"
+#include <vector>
+#include <string>
+#include "TLatex.h"
+#include "TVector3.h"
+#include "TSystem.h"
+#include <iostream>
+#include <sstream>
+#include <fstream>
+#include <iterator>
+#include <cmath>
+#include <random>
+#include <TH1.h> 
+#include <TH2D.h> 
+#include <TH3D.h> 
+#include <TGraph.h>
+#include <vector>
+#include <algorithm>
+#include <cstddef>
+#include <sqlite3.h>
+#include "/sps/nemo/scratch/spratt/FalaiseSkeletonModules_maros_selection/Constants.hh"
+#include "TObject.h"
+#include "TMath.h"
+#include <falaise/snemo/datamodels/geomid_utils.h>
+
+
+using namespace std;
+
+
+
+class falaise_skeleton_module_ptd : public dpp::chain_module
+{
+
+public:
+  // Constructor
+  falaise_skeleton_module_ptd();
+
+  // Destructor
+  virtual ~falaise_skeleton_module_ptd();
+
+  // Initialisation function
+  virtual void initialize (const datatools::properties &,
+                           datatools::service_manager &,
+			   dpp::module_handle_dict_type &);
+
+  // Event processing function
+  dpp::chain_module::process_status process (datatools::things & event);
+  
+private:
+  int  ptd_event_counter;
+  int cellules_non_associated;
+  bool ptd_details, has_an_electron_and_positron, has_SD_electron_and_positron, has_SD_two_electrons, opposite_side_e_gamma, same_side_elec, same_cluster_elec, has_a_same, ttd_details, sd_calo_details, sd_tracker_details;
+  int event_number;
+  int  cd_event_counter;
+  bool cd_calo_details;
+  bool cd_tracker_details;
+  
+  int stop_time;
+  int start_time;
+
+  std::vector<int> bad_OM_numbers;
+
+  TFile *save_file;
+
+  ////TRACKS PER EVENT
+  TH1* tracks_per_event_hist;//
+  TH1* tracks_per_event_with_partial_assoc_calo_hist;//
+  TH1* tracks_per_event_with_all_assoc_calo_hist;//
+
+  //3 TRACK EVENT PLOTS
+
+  TH1* energy_three_track_events;
+  TH1* combined_gamma_tag_energy_3_track;
+  TH1* combined_gamma_tag_energy_3_track_and_gamma_tags;
+
+  //4 TRACK EVENT PLOTS
+  TH1* energy_four_track_events;
+  TH1* energy_four_track_gamma_tag1;
+
+  /////PEXT/PINT HISTOGRAMS
+  TH1* Pext_hist;
+  TH1* Pint_hist;
+  TH2D* Pint_Pext_hist;//
+  TH2D* Pint_deltat_hist;//
+  TH2D* Pext_deltat_hist;//
+  TH2D* internal_external_basic_plots;//
+  TH2D* track_length_vs_delta_t;//
+  TH2D* beta_vs_delta_t;//
+  TH2D* tof_vs_delta_t;//
+  TH1* delta_text_hist;//
+  TH1* delta_tint_hist;//
+  TH2D* delta_the_exp_ext;//
+  TH2D* delta_the_exp_int;//
+  TH2D* bb_pext_hist;
+
+  ////VERTEX HIST
+  TH1* vertex_distance_hist;
+
+  ////2D/3D CUTS
+  TH2D* bb_energy_time_2D_vertex_cut;
+  TH3D* bb_energy_PEXT_PINT_3D_vertex_cut;
+
+
+  ////BB ENERGY HISTS
+  TH1* bb_energy;
+  TH1* bb_energy_vertex_cut;
+  TH1* bb_energy_vertex_ext_cut;
+  TH1* bb_energy_vertex_int_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_int_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_int_300mincalo_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_int_300mincalo_noptdcalos_cut;
+  TH1* bb_energy_vertex_gamma_tag_1_int_cut;//
+  TH1* bb_time_vertex_gamma_tag_0_cut;
+  TH1* gamma_tag_vertex_gamma_tag_1_int_cut;
+  TH1* gamma_tag_vertex_gamma_tag_1_int_epair_cut;//
+  TH1* bb_energy_vertex_gamma_tag_1_int_epair_cut;//
+  TH1* total_energy_vertex_gamma_tag_0_ext_cut;
+
+  ////BB ENERGY EXTERNAL HISTS
+  TH1* bb_energy_vertex_gamma_tag_0_ext_cut;
+  TH1* bb_energy_vertex_gamma_tag_1_ext_cut;
+  TH1* bb_energy_vertex_gamma_tag_2_ext_cut;
+  TH1* bb_energy_vertex_gamma_tag_3_ext_cut;
+
+
+  ////GAMMA TAG EXTERNAL
+  TH1* gamma_tag_vertex_gamma_tag_0_ext_cut;
+  TH1* gamma_tag_vertex_gamma_tag_1_ext_cut;
+  TH1* gamma_tag_vertex_gamma_tag_2_ext_cut;
+  TH1* gamma_tag_vertex_gamma_tag_3_ext_cut;
+
+  ////GAMMA TAG EXTERNAL TIMING
+  TH1* gamma_tag_1_time_bb0_vertex_gamma_tag_1_ext_cut;
+  TH1* gamma_tag_1_time_bbavg_vertex_gamma_tag_1_ext_cut;
+  TH1* gamma_tag_2_time_bb0_vertex_gamma_tag_2_ext_cut;
+  TH1* gamma_tag_2_time_bbavg_vertex_gamma_tag_2_ext_cut;
+  TH1* gamma_tag_3_time_bb0_vertex_gamma_tag_3_ext_cut;
+  TH1* gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut;
+
+
+  //////EXTRA COMPARISON PLOTS
+  TH1* bb_energy_vertex_gamma_tag_0_extPINT_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_ext_BADom_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_ext_BADom_BADg_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_int_BADom_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_int_BADom_BADg_cut;
+  TH1* bb_energy_vertex_gamma_tag_0_intBASIC_cut;
+  TH1* gamma_tag_time_no_real_gamma_int;
+  TH1* bb_energy_vertex_int_BADom_BADg_cut;
+
+  int counter_tracks_per_event[16] = {0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0};
+  
+// Function to sort two vectors (time and energy) based on the time vector
+
+bool is_OM_dead(std::vector<int> bad_OM_numbers, int om_number) {
+    return std::find(bad_OM_numbers.begin(), bad_OM_numbers.end(), om_number) != bad_OM_numbers.end();
+}
+
+void find_dead_OMs(std::vector<int> &bad_OM_numbers) {
+    // File path
+    std::string deadOMsFile = "/sps/nemo/scratch/spratt/Falaise_testing/simulations/simulation_code_final/data/new_processing/dead_om_files/phase1.txt";
+
+    // Open the dead OM file
+    std::ifstream deadOMsStream(deadOMsFile);
+    if (!deadOMsStream.is_open()) {
+        std::cerr << "Error: Could not open dead OM file " << deadOMsFile << std::endl;
+        return; // Exit the function on error
+    }
+
+    // Parse the dead OM file
+    std::string line;
+    while (std::getline(deadOMsStream, line)) {
+        if (line.empty() || line[0] == '#') continue; // Skip empty lines or comments
+        std::istringstream iss(line);
+        int omNumber;
+        if (iss >> omNumber) {
+            bad_OM_numbers.push_back(omNumber);
+            std::cout << "Found dead OM number: " << omNumber << std::endl;
+        }
+    }
+    deadOMsStream.close();
+
+    // Print the number of bad OM numbers found
+    std::cout << "Found " << bad_OM_numbers.size() << " bad OM numbers." << std::endl;
+}
+
+
+std::vector<double> find_stop_time(int true_run_number) {
+    // File paths
+    std::string stopTimesFile1 = "/sps/nemo/snemo/snemo_data/reco_data/UDD_betabeta_v1.list";
+    std::string stopTimesFile2 = "/sps/nemo/snemo/snemo_data/reco_data/UDD_betabeta_v2.list";
+
+    // Open the first stop times file
+    std::ifstream stopTimesStream1(stopTimesFile1);
+    if (!stopTimesStream1.is_open()) {
+        std::cerr << "Error: Could not open stop times file " << stopTimesFile1 << std::endl;
+        return {}; // Return an empty vector on error
+    }
+
+    // Variables to store stop and start times
+    double stopTime = -1.0;
+    double startTime = -1.0;
+    std::string line;
+
+    // Parse the first stop times file
+    while (std::getline(stopTimesStream1, line)) {
+        if (line.empty() || line[0] == '#') continue; // Skip empty lines or comments
+        std::istringstream iss(line);
+        int runNumber;
+        double fileStartTime, duration, fileStopTime;
+        if (iss >> runNumber >> fileStartTime >> duration >> fileStopTime) {
+            if (runNumber == true_run_number) {
+                stopTime = fileStopTime;
+                startTime = fileStartTime;
+                break;
+            }
+        }
+    }
+    stopTimesStream1.close();
+
+    // If no matching run number is found in the first file, check the second file
+    if (stopTime < 0) {
+        std::ifstream stopTimesStream2(stopTimesFile2);
+        if (!stopTimesStream2.is_open()) {
+            std::cerr << "Error: Could not open stop times file " << stopTimesFile2 << std::endl;
+            return {}; // Return an empty vector on error
+        }
+
+        while (std::getline(stopTimesStream2, line)) {
+            if (line.empty() || line[0] == '#') continue; // Skip empty lines or comments
+            std::istringstream iss(line);
+            int runNumber;
+            double fileStartTime, duration, fileStopTime;
+            if (iss >> runNumber >> fileStartTime >> duration >> fileStopTime) {
+                if (runNumber == true_run_number) {
+                    stopTime = fileStopTime;
+                    startTime = fileStartTime;
+                    break;
+                }
+            }
+        }
+        stopTimesStream2.close();
+    }
+
+    // If no stop time is found in either file, return an empty vector
+    if (stopTime < 0) {
+        std::cerr << "Error: No matching run number found in either stop times file" << std::endl;
+        return {}; // Return an empty vector on error
+    }
+
+    // Save the corresponding stop time and start time to a vector
+    std::cout << "Found stop time: " << stopTime << " and start time: " << startTime
+              << " for run number: " << true_run_number << std::endl;
+
+    std::vector<double> start_stop_vector;
+    start_stop_vector.push_back(startTime);
+    start_stop_vector.push_back(stopTime);
+
+    return start_stop_vector;
+}
+
+
+
+
+
+bool check_gamma_tag(double gamma_time, double bb_time){
+
+  bool gamma_independent = false;
+
+    if (abs(gamma_time-bb_time)>25){
+      gamma_independent = true;}
+
+return gamma_independent;
+}
+
+double getSigmaEnergy(const double energy, bool this_is_data) const {
+
+  double energyResolution;
+  if (this_is_data==true){
+    energyResolution = 0.12;
+  }
+  if (this_is_data==false){
+    energyResolution = 0.12;
+  }
+
+  double fwhm2sig = 1.0 / (2 * sqrt(2 * log(2.0)));
+  return energyResolution * fwhm2sig * sqrt(energy / CLHEP::MeV);
+}
+
+double getSigmaTime(const double energy, bool this_is_data) const {
+  double relaxationTime = 6.0;
+  double energyResolution;
+  if (this_is_data==true){
+    energyResolution = 0.12;
+  }
+  if (this_is_data==false){
+    energyResolution = 0.12;
+  }
+  double fwhm2sig = 1.0 / (2 * sqrt(2 * log(2.0)));
+  // Have a look inside Gregoire Pichenot thesis(NEMO2) and
+  // L. Simard parametrization for NEMO3 simulation
+  const double sigma_e = energyResolution * fwhm2sig;
+  return relaxationTime * sigma_e / sqrt(energy / CLHEP::MeV);
+}
+
+double get_beta(double _E)
+{
+    return TMath::Sqrt(_E * (_E + 2 * Constants::ELECTRON_MASS_MEV)) / (_E + Constants::ELECTRON_MASS_MEV);
+}
+
+
+double get_tTOF(double _l, double _beta)
+{
+    return _l/(_beta * Constants::LIGHT_SPEED);
+}
+
+
+double get_sigmaTot(double _tTOF, double _tExpSigma, double _E, double _ESigma)
+{
+    double m            = Constants::ELECTRON_MASS_MEV;
+
+    double tExpSigma2   = _tExpSigma * _tExpSigma;
+
+    double dfdb         = pow(_tTOF * _tTOF * m * m, 2) / 
+                          pow(_E * (_E + m) * (_E + 2 * m), 2);  // this factor equals to (d(tTOF)/d(beta))^2 from propagating uncertainties of tTOF
+
+    double ESigma2      = _ESigma * _ESigma;
+
+    return tExpSigma2 + dfdb * ESigma2;
+}
+
+double get_chi2_ext(double _tExp[2], double _l[2], double _beta[2], double _sigmaTot[2]) 
+{
+    double c            = Constants::LIGHT_SPEED;
+    double numerator    = pow(TMath::Abs(_tExp[1] - _tExp[0])  - (_l[1] / (_beta[1] * c)  + _l[0] / (_beta[0] * c)), 2);
+    double denominator  = _sigmaTot[0] + _sigmaTot[1];
+
+    return numerator / denominator;
+}
+
+double get_chi2_int(double _tExp[2], double _l[2], double _beta[2], double _sigmaTot[2]) 
+{
+    double c            = Constants::LIGHT_SPEED;
+    double numerator    = pow((_tExp[1] - _l[1] / (_beta[1] * c)) - (_tExp[0] - _l[0] / (_beta[0] * c)), 2);
+    double denominator  = _sigmaTot[0] + _sigmaTot[1];
+
+    return numerator / denominator;
+}
+
+
+
+
+void sort_vectors_by_time(std::vector<double>& time, std::vector<double>& energy) {
+    // Create a vector of indices
+    std::vector<size_t> indices(time.size());
+    for (size_t i = 0; i < indices.size(); ++i) {
+        indices[i] = i;
+    }
+
+    // Sort the indices based on the values in the time vector
+    std::sort(indices.begin(), indices.end(), [&time](size_t i1, size_t i2) {
+        return time[i1] < time[i2];
+    });
+
+    // Create reordered vectors
+    std::vector<double> sorted_time(time.size());
+    std::vector<double> sorted_energy(energy.size());
+    for (size_t i = 0; i < indices.size(); ++i) {
+        sorted_time[i] = time[indices[i]];
+        sorted_energy[i] = energy[indices[i]];
+    }
+
+    // Replace the original vectors with the sorted ones
+    time = sorted_time;
+    energy = sorted_energy;
+}
+
+
+void plot_x_bin_averages(TGraph*& graph, TH2* mass_hist) {
+    if (!mass_hist) {
+        std::cerr << "Error: mass_hist is null!" << std::endl;
+        return;
+    }
+   // mass_hist->RebinX(5);
+    int n_bins_x = mass_hist->GetNbinsX(); // Number of x bins
+    std::vector<double> x_values;         // Store x-bin centers
+    std::vector<double> y_averages;       // Store y-bin averages for each x-bin
+
+    // Loop over x bins
+    for (int i = 1; i <= n_bins_x; ++i) {
+        // Get the projection of the current x-bin along the y-axis
+        TH1D* y_projection = mass_hist->ProjectionY("_py", i, i);
+
+        // Calculate the average of the y-projection
+        double average = y_projection->GetMean();
+
+        // Store the x-bin center and the calculated average
+        x_values.push_back(mass_hist->GetXaxis()->GetBinCenter(i));
+        y_averages.push_back(average);
+
+        // Clean up the dynamically created projection
+        delete y_projection;
+    }
+
+    // Create a TGraph to plot the averages
+    graph = new TGraph(n_bins_x, &x_values[0], &y_averages[0]);
+    graph->SetTitle("Average of Y Projections for Each X Bin;X Bin Center;Average Y Value");
+    graph->SetMarkerStyle(20);
+    graph->SetLineColor(kBlue);
+
+}
+
+bool check_omnums(std::vector<std::array<int, 4>> omnum_vec_full){
+
+for (int i=0;i<omnum_vec_full.size();i++){
+  for (int j=0;j<omnum_vec_full.size();j++)
+if (i!=j){
+
+if (omnum_vec_full.at(i)[0]==omnum_vec_full.at(j)[0] && omnum_vec_full.at(i)[1]==omnum_vec_full.at(j)[1]){
+
+if (abs(omnum_vec_full.at(i)[2]-omnum_vec_full.at(j)[2])<2 && abs(omnum_vec_full.at(i)[3]-omnum_vec_full.at(j)[3])<2){
+  //std::cout<<"found a match"<<std::endl;
+  return false;   }}}}
+
+
+return true;
+  
+}
+
+  // Macro to register the module
+  DPP_MODULE_REGISTRATION_INTERFACE(falaise_skeleton_module_ptd);
+
+};
+
+////////////////////////////////////////////////////////////////////
+
+// Macro to add the module in the global register of data processing modules:
+// The module defined by this class 'falaise_skeleton_module_ptd' will be registered
+// with the label ID 'FalaiseSkeletonModule_PTD' (to use in pipeline configuration file)
+DPP_MODULE_REGISTRATION_IMPLEMENT(falaise_skeleton_module_ptd, "FalaiseSkeletonModule_PTD")
+
+falaise_skeleton_module_ptd::falaise_skeleton_module_ptd()
+{
+
+stop_time=0;
+
+bad_OM_numbers = {-1};
+
+save_file = new TFile("analysis_output.root", "RECREATE");
+
+tracks_per_event_hist = new TH1F("tracks_per_event_hist", "tracks_per_event_hist", 10, 0, 10);
+tracks_per_event_with_partial_assoc_calo_hist = new TH1F("tracks_per_event_with_partial_assoc_calo_hist", "tracks_per_event_with_partial_assoc_calo_hist", 10, 0, 10);
+tracks_per_event_with_all_assoc_calo_hist = new TH1F("tracks_per_event_with_all_assoc_calo_hist", "tracks_per_event_with_all_assoc_calo_hist", 10, 0, 10);
+
+//3 TRACK EVENTS 
+
+energy_three_track_events = new TH1F("energy_three_track_events", "energy_three_track_events", 200, 0, 10);
+combined_gamma_tag_energy_3_track = new TH1F("combined_gamma_tag_energy_3_track", "combined_gamma_tag_energy_3_track", 200, 0, 10);
+combined_gamma_tag_energy_3_track_and_gamma_tags = new TH1F("combined_gamma_tag_energy_3_track_and_gamma_tags", "combined_gamma_tag_energy_3_track_and_gamma_tags", 200, 0, 10);
+
+//4 TRACK EVENTS 
+
+energy_four_track_events = new TH1F("energy_four_track_events", "energy_four_track_events",  5000, 0, 50);
+energy_four_track_gamma_tag1 = new TH1F("energy_four_track_gamma_tag1", "energy_four_track_gamma_tag1",  5000, 0, 50);
+
+Pext_hist = new TH1F("Pext_hist", "Pext_hist", 1000, 0, 1);
+Pint_hist = new TH1F("Pint_hist", "Pint_hist", 1000, 0, 1);
+vertex_distance_hist = new TH1F("vertex_distance_hist", "vertex_distance_hist", 1000, 0, 1000);
+
+bb_energy_time_2D_vertex_cut = new TH2D("bb_energy_time_2D_vertex_cut", "bb_energy_time_2D_vertex_cut",200, -10, 10,200,0,10);
+bb_energy_PEXT_PINT_3D_vertex_cut = new TH3D("bb_energy_PEXT_PINT_3D_vertex_cut", "bb_energy_PEXT_PINT_3D_vertex_cut", 100, 0,10,100,0,1,100,0,1);
+
+bb_energy = new TH1F("bb_energy", "bb_energy", 5000, 0, 50);
+bb_energy_vertex_cut = new TH1F("bb_energy_vertex_cut", "bb_energy_vertex_cut", 5000, 0, 50);
+bb_energy_vertex_int_cut = new TH1F("bb_energy_vertex_int_cut", "bb_energy_vertex_int_cut", 5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_int_cut = new TH1F("bb_energy_vertex_gamma_tag_0_int_cut", "bb_energy_vertex_gamma_tag_0_int_cut",5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_int_300mincalo_cut = new TH1F("bb_energy_vertex_gamma_tag_0_int_300mincalo_cut", "bb_energy_vertex_gamma_tag_0_int_300mincalo_cut", 5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_int_300mincalo_noptdcalos_cut = new TH1F("bb_energy_vertex_gamma_tag_0_int_300mincalo_noptdcalos_cut", "bb_energy_vertex_gamma_tag_0_int_300mincalo_noptdcalos_cut",5000, 0, 50);
+
+bb_time_vertex_gamma_tag_0_cut = new TH1F("bb_time_vertex_gamma_tag_0_cut", "bb_time_vertex_gamma_tag_0_cut", 5000, 0, 50);
+gamma_tag_vertex_gamma_tag_1_int_cut = new TH1F("gamma_tag_vertex_gamma_tag_1_int_cut", "gamma_tag_vertex_gamma_tag_1_int_cut", 5000, 0, 50);
+total_energy_vertex_gamma_tag_0_ext_cut = new TH1F("total_energy_vertex_gamma_tag_0_ext_cut", "total_energy_vertex_gamma_tag_0_ext_cut", 5000, 0, 50);
+
+bb_energy_vertex_ext_cut = new TH1F("bb_energy_vertex_ext_cut", "bb_energy_vertex_ext_cut", 5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_ext_cut = new TH1F("bb_energy_vertex_gamma_tag_0_ext_cut", "bb_energy_vertex_gamma_tag_0_ext_cut", 5000, 0, 50);
+bb_energy_vertex_gamma_tag_1_ext_cut = new TH1F("bb_energy_vertex_gamma_tag_1_ext_cut", "bb_energy_vertex_gamma_tag_1_ext_cut", 5000, 0, 50);
+bb_energy_vertex_gamma_tag_2_ext_cut = new TH1F("bb_energy_vertex_gamma_tag_2_ext_cut", "bb_energy_vertex_gamma_tag_2_ext_cut", 5000, 0, 50);
+bb_energy_vertex_gamma_tag_3_ext_cut = new TH1F("bb_energy_vertex_gamma_tag_3_ext_cut", "bb_energy_vertex_gamma_tag_3_ext_cut", 5000, 0, 50);
+
+gamma_tag_vertex_gamma_tag_0_ext_cut = new TH1F("gamma_tag_vertex_gamma_tag_0_ext_cut", "gamma_tag_vertex_gamma_tag_0_ext_cut", 5000, 0, 50);
+gamma_tag_vertex_gamma_tag_1_ext_cut = new TH1F("gamma_tag_vertex_gamma_tag_1_ext_cut", "gamma_tag_vertex_gamma_tag_1_ext_cut", 5000, 0, 50);
+gamma_tag_vertex_gamma_tag_2_ext_cut = new TH1F("gamma_tag_vertex_gamma_tag_2_ext_cut", "gamma_tag_vertex_gamma_tag_2_ext_cut", 5000, 0, 50);
+gamma_tag_vertex_gamma_tag_3_ext_cut = new TH1F("gamma_tag_vertex_gamma_tag_3_ext_cut", "gamma_tag_vertex_gamma_tag_3_ext_cut", 5000, 0, 50);
+
+gamma_tag_1_time_bb0_vertex_gamma_tag_1_ext_cut = new TH1F("gamma_tag_1_time_bb0_vertex_gamma_tag_1_ext_cut", "gamma_tag_1_time_bb0_vertex_gamma_tag_1_ext_cut", 1000, -200, 200);
+gamma_tag_1_time_bbavg_vertex_gamma_tag_1_ext_cut = new TH1F("gamma_tag_1_time_bbavg_vertex_gamma_tag_1_ext_cut", "gamma_tag_1_time_bbavg_vertex_gamma_tag_1_ext_cut", 1000, -200, 200);
+gamma_tag_2_time_bb0_vertex_gamma_tag_2_ext_cut = new TH1F("gamma_tag_2_time_bb0_vertex_gamma_tag_2_ext_cut", "gamma_tag_2_time_bb0_vertex_gamma_tag_2_ext_cut", 1000, -200, 200);
+gamma_tag_2_time_bbavg_vertex_gamma_tag_2_ext_cut = new TH1F("gamma_tag_2_time_bbavg_vertex_gamma_tag_2_ext_cut", "gamma_tag_2_time_bbavg_vertex_gamma_tag_2_ext_cut", 1000, -200, 200);
+gamma_tag_3_time_bb0_vertex_gamma_tag_3_ext_cut = new TH1F("gamma_tag_3_time_bb0_vertex_gamma_tag_3_ext_cut", "gamma_tag_3_time_bb0_vertex_gamma_tag_3_ext_cut", 1000, -200, 200);
+gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut = new TH1F("gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut", "gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut", 1000, -200, 200);
+
+
+Pint_Pext_hist = new TH2D("Pint_Pext_hist", "Pint_Pext_hist",200, 0, 1,200,0,1);
+Pint_deltat_hist = new TH2D("Pint_deltat_hist", "Pint_deltat_hist",200, 0, 1,200,-10,10);
+Pext_deltat_hist = new TH2D("Pext_deltat_hist", "Pext_deltat_hist",200, 0, 1,200,-10,10);
+internal_external_basic_plots = new TH2D("internal_external_basic_plots", "internal_external_basic_plots",1000, -100, 100,1000,-100,100);
+track_length_vs_delta_t = new TH2D("track_length_vs_delta_t", "track_length_vs_delta_t",200, -10, 10,500,0,1500);
+beta_vs_delta_t = new TH2D("beta_vs_delta_t", "beta_vs_delta_t",200, -10, 10,200,0,1);
+tof_vs_delta_t = new TH2D("tof_vs_delta_t", "tof_vs_delta_t",200, -10, 10,200,0,10);
+delta_text_hist = new TH1F("delta_text_hist", "delta_text_hist",200, -10, 10);
+delta_tint_hist = new TH1F("delta_tint_hist", "delta_tint_hist",200, -10, 10);
+delta_the_exp_ext = new TH2D("delta_the_exp_ext", "delta_the_exp_ext",200, -15, 15,200, -15, 15);
+delta_the_exp_int = new TH2D("delta_the_exp_int", "delta_the_exp_int",200, -15, 15,200, -15, 15);
+bb_pext_hist = new TH2D("bb_pext_hist", "bb_pext_hist",200, 0,1,200,0,10);
+
+
+gamma_tag_vertex_gamma_tag_1_int_epair_cut = new TH1F("gamma_tag_vertex_gamma_tag_1_int_epair_cut", "gamma_tag_vertex_gamma_tag_1_int_epair_cut",5000, 0, 50);
+bb_energy_vertex_gamma_tag_1_int_epair_cut = new TH1F("bb_energy_vertex_gamma_tag_1_int_epair_cut", "bb_energy_vertex_gamma_tag_1_int_epair_cut",5000, 0, 50);
+bb_energy_vertex_gamma_tag_1_int_cut = new TH1F("bb_energy_vertex_gamma_tag_1_int_cut", "bb_energy_vertex_gamma_tag_1_int_cut",5000, 0, 50);
+
+///////EXTRA COMPARISON PLOTS
+bb_energy_vertex_gamma_tag_0_extPINT_cut = new TH1F("bb_energy_vertex_gamma_tag_0_extPINT_cut", "bb_energy_vertex_gamma_tag_0_extPINT_cut",  5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_ext_BADom_cut = new TH1F("bb_energy_vertex_gamma_tag_0_ext_BADom_cut", "bb_energy_vertex_gamma_tag_0_ext_BADom_cut",  5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_ext_BADom_BADg_cut = new TH1F("bb_energy_vertex_gamma_tag_0_ext_BADom_BADg_cut", "bb_energy_vertex_gamma_tag_0_ext_BADom_BADg_cut",  5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_int_BADom_cut = new TH1F("bb_energy_vertex_gamma_tag_0_int_BADom_cut", "bb_energy_vertex_gamma_tag_0_int_BADom_cut",  5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_int_BADom_BADg_cut = new TH1F("bb_energy_vertex_gamma_tag_0_int_BADom_BADg_cut", "bb_energy_vertex_gamma_tag_0_int_BADom_BADg_cut", 5000, 0, 50);
+bb_energy_vertex_gamma_tag_0_intBASIC_cut = new TH1F("bb_energy_vertex_gamma_tag_0_intBASIC_cut", "bb_energy_vertex_gamma_tag_0_intBASIC_cut",  5000, 0, 50);
+
+gamma_tag_time_no_real_gamma_int = new TH1F("real_gamma_tag_0_timings_plot", "real_gamma_tag_0_timings_plot", 10000, -10000, 10000);
+bb_energy_vertex_int_BADom_BADg_cut = new TH1F("bb_energy_vertex_int_BADom_BADg_cut", "bb_energy_vertex_int_BADom_BADg_cut",  5000, 0, 50);
+}
+
+
+falaise_skeleton_module_ptd::~falaise_skeleton_module_ptd()
+{
+  std::cout<<"saving histograms"<<std::endl;
+
+  save_file->cd();
+
+  tracks_per_event_hist->Write();
+  tracks_per_event_with_partial_assoc_calo_hist->Write();
+  tracks_per_event_with_all_assoc_calo_hist->Write();
+
+
+  energy_four_track_events->Write();
+  energy_four_track_gamma_tag1 ->Write();
+
+  //3 TRACK EVENTS
+
+  energy_three_track_events->Write();
+  combined_gamma_tag_energy_3_track->Write();
+  combined_gamma_tag_energy_3_track_and_gamma_tags->Write();
+
+  Pext_hist->Write();
+  Pint_hist->Write();
+  Pint_Pext_hist->Write();
+  Pint_deltat_hist->Write();
+  Pext_deltat_hist->Write();
+  internal_external_basic_plots->Write();
+  track_length_vs_delta_t->Write();
+  beta_vs_delta_t->Write();
+  tof_vs_delta_t->Write();
+  delta_text_hist->Write();
+  delta_tint_hist->Write();
+  delta_the_exp_int->Write();
+  delta_the_exp_ext->Write();
+  bb_pext_hist->Write();
+
+
+  vertex_distance_hist->Write();
+  bb_energy->Write();
+  bb_energy_vertex_ext_cut->Write();
+  bb_energy_vertex_cut->Write();
+  bb_energy_time_2D_vertex_cut->Write();
+  bb_energy_PEXT_PINT_3D_vertex_cut->Write();
+  bb_energy_vertex_gamma_tag_0_int_cut->Write();
+  bb_energy_vertex_gamma_tag_0_int_300mincalo_cut->Write();
+  bb_energy_vertex_gamma_tag_0_int_300mincalo_noptdcalos_cut->Write();
+
+  bb_time_vertex_gamma_tag_0_cut->Write();
+  gamma_tag_vertex_gamma_tag_1_int_cut->Write();
+  total_energy_vertex_gamma_tag_0_ext_cut->Write();
+
+  gamma_tag_vertex_gamma_tag_1_int_epair_cut->Write();
+  bb_energy_vertex_gamma_tag_1_int_epair_cut->Write();
+  bb_energy_vertex_gamma_tag_1_int_cut->Write();
+
+  bb_energy_vertex_gamma_tag_0_ext_cut->Write();
+  bb_energy_vertex_gamma_tag_1_ext_cut->Write();
+  bb_energy_vertex_gamma_tag_2_ext_cut->Write();
+  bb_energy_vertex_gamma_tag_3_ext_cut->Write();
+
+  gamma_tag_vertex_gamma_tag_1_ext_cut->Write();
+  gamma_tag_vertex_gamma_tag_2_ext_cut->Write();
+  gamma_tag_vertex_gamma_tag_3_ext_cut->Write();
+
+  gamma_tag_1_time_bbavg_vertex_gamma_tag_1_ext_cut->Write();
+  gamma_tag_2_time_bbavg_vertex_gamma_tag_2_ext_cut->Write();
+  gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut->Write();
+
+
+  //////NEW COMPARISON PLOTS
+  bb_energy_vertex_gamma_tag_0_extPINT_cut->Write();
+  bb_energy_vertex_gamma_tag_0_ext_BADom_cut->Write();
+  bb_energy_vertex_gamma_tag_0_ext_BADom_BADg_cut->Write();
+  bb_energy_vertex_gamma_tag_0_int_BADom_cut->Write();
+  bb_energy_vertex_gamma_tag_0_int_BADom_BADg_cut->Write();
+  bb_energy_vertex_gamma_tag_0_intBASIC_cut->Write();
+  bb_energy_vertex_int_BADom_BADg_cut->Write();
+  gamma_tag_time_no_real_gamma_int->Write();
+
+
+  save_file->Close();
+  delete save_file;
+
+  std::cout << "falaise_skeleton_module_ptd::~falaise_skeleton_module_ptd() called" << std::endl;
+
+
+
+
+}
+
+
+void falaise_skeleton_module_ptd::initialize (const datatools::properties & module_properties, datatools::service_manager &, dpp::module_handle_dict_type &)
+{
+  std::cout << "falaise_skeleton_module_ptd::initialize() called" << std::endl;
+  event_number=0;
+
+  if ( module_properties.has_key("ptd_details"))
+    ptd_details = module_properties.fetch_boolean("ptd_details");
+  else ptd_details = false;
+
+  if ( module_properties.has_key("ttd_details"))
+    ttd_details = module_properties.fetch_boolean("ttd_details");
+  else ttd_details = false;
+
+  if ( module_properties.has_key("tracker_details"))
+    sd_tracker_details = module_properties.fetch_boolean("tracker_details");
+  else sd_tracker_details = false;
+
+
+
+    std::cout << "falaise_skeleton_module_cd::initialize() called" << std::endl;
+
+  cd_event_counter = 0;
+
+  if ( module_properties.has_key("calo_details"))
+    cd_calo_details = module_properties.fetch_boolean("calo_details");
+  else cd_calo_details = false;
+
+  if ( module_properties.has_key("tracker_details"))
+    cd_tracker_details = module_properties.fetch_boolean("tracker_details");
+  else cd_tracker_details = false;
+
+
+
+
+
+
+
+
+  this->_set_initialized(true);
+}
+
+
+
+bool are_first_directions_within_tolerance(const vector<geomtools::vector_3d>& first_direction_vec, double tolerance = 0.15) {
+    // Ensure there are at least two direction vectors to compare
+    if (first_direction_vec.size() < 2) {
+        return false; // Not enough vectors to compare
+    }
+
+    // Get the first two direction vectors
+    const auto& dir1 = first_direction_vec.at(0);
+    const auto& dir2 = first_direction_vec.at(1);
+
+    // Check if the difference in each component is within the tolerance
+    return (std::abs(dir1.x() - dir2.x()) <= tolerance) &&
+           (std::abs(dir1.y() - dir2.y()) <= tolerance) &&
+           (std::abs(dir1.z() - dir2.z()) <= tolerance);
+}
+
+bool are_vertex_positions_valid(const std::vector<double>& vertex_posx_vec,
+                                const std::vector<double>& vertex_posy_vec,
+                                const std::vector<double>& vertex_posz_vec) {
+   
+    if (vertex_posx_vec.at(0) == -1 || vertex_posx_vec.at(1) == -1 ||
+        vertex_posy_vec.at(0) == -1 || vertex_posy_vec.at(1) == -1 ||
+        vertex_posz_vec.at(0) == -1 || vertex_posz_vec.at(1) == -1) {
+      
+        return false;
+    }
+
+    return true;
+}
+
+
+
+
+dpp::chain_module::process_status falaise_skeleton_module_ptd::process(datatools::things & event) {
+
+
+  if (!event.has("PTD")) {
+   
+    event_number++;
+    return dpp::base_module::PROCESS_SUCCESS;
+  }
+bool this_is_data = true;
+const auto & eh = event.get<snemo::datamodel::event_header>("EH");
+if (event_number==0){
+const int run_number = eh.get_id().get_run_number();
+if (run_number==-2){
+  this_is_data = false;
+}
+stop_time=0;
+start_time=0;
+//////////LOAD IN LIST OF DEAD OM
+std::cout<<"Loading in bad OM"<<std::endl;
+find_dead_OMs(bad_OM_numbers);
+if (run_number!=-2){
+    std::vector<double> start_stop_vec = find_stop_time(run_number);
+    start_time = start_stop_vec.at(0);
+    stop_time = start_stop_vec.at(1);
+  }
+std::cout<<"Run number: "<<run_number<<" Using Stop Time: "<<stop_time<<std::endl;
+}
+const auto & timestamp = eh.get_timestamp();
+int64_t ts_seconds = timestamp.get_seconds();
+int current_time_stamp = ts_seconds - start_time;
+//std::cout<<"Current time: "<<current_time_stamp<<std::endl;
+//std::cout<<"Event number: "<<event_number<<" Timestamp: "<<timestamp<<std::endl;
+ if (current_time_stamp>stop_time && stop_time!=0) {
+  event_number++;
+  std::cout<<"Event after stop time, skipping rest of file"<<std::endl;
+  return dpp::base_module::PROCESS_SUCCESS;
+ }
+
+  //std::cout<<"Processing event number: "<<event_number<<" run number: "<<run_number<<std::endl;
+
+
+
+
+  const snemo::datamodel::particle_track_data & PTD = event.get<snemo::datamodel::particle_track_data>("PTD");
+  const snemo::datamodel::precalibrated_data & pCD = event.get<snemo::datamodel::precalibrated_data>("pCD");
+  std::vector<bool> energy_unusable_vec;
+  std::vector<double> energy_vec;
+  std::vector<double> energy_error_vec;
+  std::vector<double> time_vec;
+  std::vector<double> time_error_vec;
+  vector<int>  particle_type;
+  vector<double> track_length_vec;
+  vector<double> vertex_posx_vec;
+  vector<double> vertex_posy_vec;
+  vector<double> vertex_posz_vec;
+  vector<geomtools::vector_3d> first_direction_vec;
+  vector<bool> selection_unqiue_vec;
+  //vector<geomtools::vector_3d> vertex_vec;
+  vector<int> geom_id_sum_vec;
+
+  vector<double> particle_verticies_vec;
+  bool tracker_hits_unique_event_value=true;
+
+  bool track_has_2_calos = false;
+
+//std::cout<<"-----------------------------------------------Processing event:  "<<event_number<<std::endl;
+/////////////////////////////////////////////////////////////////////////////////////////
+//////////////////////////////LOOP OVER TRACKS IN PTD BANK///////////////////////////////
+/////////////////////////////////////////////////////////////////////////////////////////
+int track_counter=0;
+
+int pcd_calo_counter = 0;
+ int cd_calo_counter=0;
+ bool supressed_calo_hits=false;
+  for (const auto & calo_hit : pCD.calorimeter_hits()) {
+    pcd_calo_counter+=1;
+  }
+
+
+  for (const datatools::handle<snemo::datamodel::particle_track> & particle : PTD.particles()) {
+    ////GET CALO HITS LINKED TO TRACK
+    const auto& calorimeter_hits = particle->get_associated_calorimeter_hits();
+    ///GET DIRECTION OF TRACK
+    const snemo::datamodel::tracker_trajectory &trajectory = particle->get_trajectory();
+    ///GET LENGTH OF TRACK
+    const auto& track_length = trajectory.get_pattern().get_shape().get_length();
+    ///GET FIRST DIRECTION OF TRACK
+    geomtools::vector_3d first_direction = trajectory.get_pattern().get_first_direction();
+
+    track_counter+=1;
+
+    //geomtools::vector_3d vertex= vtx.get_spot().get_position();
+    ///GET VERTEX POINT OF TRACK
+    const auto &particle_vertices = particle->get_vertices();
+    double source_x=-1;
+    double source_y=-1;
+    double source_z=-1;
+
+    std::vector<double> vertex_pos= {-1, -1, -1};
+    double energy=-1;
+    double energy_error=-1;
+    double time=-1;
+    double time_error=-1;
+    std::array<int, 5> SWCR_type = {-1, -1, -1, -1, -1};
+    
+    bool tracker_hits_unique=true;
+
+    ///GET TRACKER HITS LINKED TO TRACK
+    const auto& tracker_hits_ptd = trajectory.get_cluster().hits();
+     int geom_id_sum = 0;
+     for (const auto & tracker_hit_ptd : tracker_hits_ptd) {
+    ///LOOP OVER TRACKER HITS LINKED TO TRACK TO IDENTIFY UNIQUE TRACKS - needed because when a track isn't associated to a calo hit its hard to tell if the tracks been double fitted
+if ( tracker_hit_ptd->get_auxiliaries().has_key("pCD.parent") ) {
+   const int pCD_index = tracker_hit_ptd->get_auxiliaries().fetch_integer("pCD.parent");
+   const auto & pcd_tracker_hit = pCD.tracker_hits().at(pCD_index);
+   const auto tracker_geom_id_1 = pcd_tracker_hit->get_geom_id().get(1);
+   const auto tracker_geom_id_2 = pcd_tracker_hit->get_geom_id().get(2);
+   const auto tracker_geom_id_3 = pcd_tracker_hit->get_geom_id().get(3);
+
+   int tracker_geom_id = tracker_geom_id_1*9*113 + tracker_geom_id_2*9 + tracker_geom_id_3  ;
+   geom_id_sum+=tracker_geom_id;
+}}
+
+if (std::find(geom_id_sum_vec.begin(), geom_id_sum_vec.end(), geom_id_sum) != geom_id_sum_vec.end()){
+  tracker_hits_unique=false;
+  tracker_hits_unique_event_value = false;
+}
+
+geom_id_sum_vec.push_back(geom_id_sum);
+
+///Should only have 1 particle vertex I think?
+int counter=0;
+ 
+    for (datatools::handle<snemo::datamodel::vertex> iVertex : particle_vertices) {
+      snemo::datamodel::vertex vtx = iVertex.get();
+
+      if (vtx.is_on_source_foil()) {
+        source_x =  vtx.get_spot().get_position().x();
+        source_y =  vtx.get_spot().get_position().y();
+        source_z =  vtx.get_spot().get_position().z();
+        vertex_pos = {source_x, source_y, source_z};
+        counter+=1;
+}}
+
+    ///////////////////////////////////////////////////// CODE TO CHECK THE CALO HITS ARE UNIQUE AND NOT REPEATED
+    bool unique = true;
+    int counter_calo_hits_assoc=0;
+    bool om_dead;
+    if (!calorimeter_hits.empty()) {
+      energy = calorimeter_hits[0]->get_energy() / CLHEP::MeV; 
+ 
+      //energy = calorimeter_hits[0].get().get_auxiliaries().fetch_real("evis_bcu");//  DO WE NEED TO USE BCU STILL????? UNSURE
+      energy_error = calorimeter_hits[0]->get_sigma_energy() / CLHEP::MeV;
+
+      for (datatools::handle<snemo::datamodel::calibrated_calorimeter_hit> iCaloHit :calorimeter_hits)
+      {counter_calo_hits_assoc+=1;}
+
+      //std::cout<<"counter_calo_hits_assoc: "<<counter_calo_hits_assoc<<std::endl;
+
+      if (counter_calo_hits_assoc>1){
+      track_has_2_calos=true;
+      }
+
+      time = calorimeter_hits[0]->get_time() / CLHEP::ns;
+      time_error = calorimeter_hits[0]->get_sigma_time() / CLHEP::ns;
+      const geomtools::geom_id & calo_geom_id_tracks = calorimeter_hits[0]->get_geom_id();
+      
+
+      for (size_t i = 0; i < energy_vec.size(); ++i) {
+        if (energy_vec.at(i) == energy) {
+          unique = false;
+        
+        }
+      }
+      
+      /////////////////////////ADDING ALL VARIABLES TO A VECTOR FOR EACH TRACK IF THEY PASS THE UNIQUENESS TEST
+
+      
+        int OM_num = snemo::datamodel::om_num(calo_geom_id_tracks);
+        om_dead = is_OM_dead(bad_OM_numbers,OM_num);
+       // std::cout<<"OM num: "<<OM_num<<" is dead: "<<om_dead<<std::endl;
+      }
+                bool let_track_pass=false;
+                if (energy>0.35 || energy==-1){
+                  let_track_pass=true;
+                }
+
+                if (tracker_hits_unique && let_track_pass==true) {
+                //  std::cout << "track and calos are unique: " << std::endl;
+                    energy_unusable_vec.push_back(om_dead);
+                    energy_vec.push_back(energy);
+                    energy_error_vec.push_back(energy_error);
+                    time_vec.push_back(time);
+                    time_error_vec.push_back(time_error);
+                    track_length_vec.push_back(track_length);
+                    vertex_posx_vec.push_back(source_x);
+                    vertex_posy_vec.push_back(source_y);
+                    vertex_posz_vec.push_back(source_z);
+                    first_direction_vec.push_back(first_direction);
+                    particle_verticies_vec.push_back(counter);
+                    if (unique){
+                    selection_unqiue_vec.push_back(true);}
+                    else{
+                    selection_unqiue_vec.push_back(false);
+                    }}
+         
+              else {
+              //  std::cout << "track or calos are NOT unique: " << std::endl;
+              }
+
+  }
+
+  std::vector<double> energy_vec_full;
+  std::vector<double> time_vec_full;
+  std::vector<std::array<int, 4>> SWCR_vector;
+
+  if (!event.has("CD")) {
+  
+    return dpp::base_module::PROCESS_SUCCESS;
+  }
+
+
+  const snemo::datamodel::calibrated_data & CD = event.get<snemo::datamodel::calibrated_data>("CD");
+  cd_calo_counter = 0;
+  for (const auto & calo_hit : CD.calorimeter_hits()) {
+    cd_calo_counter+=1;
+    const geomtools::geom_id & calo_geom_id = calo_hit->get_geom_id();
+    std::array<int, 4> SWCR = {-1, -1, -1, -1};
+
+    const double calo_time_ns = calo_hit->get_time() / CLHEP::ns;
+    const double calo_energy_mev = calo_hit->get_energy() / CLHEP::MeV;
+
+    //const double calo_energy_mev = calo_hit->get_auxiliaries().fetch_real("evis_bcu");
+
+    bool unique = true;
+    for (size_t i = 0; i < energy_vec_full.size(); ++i) {
+      if (energy_vec_full.at(i) == calo_energy_mev) {
+        unique = false;
+      }
+    }
+
+    if (unique && calo_energy_mev>0.35) {
+      energy_vec_full.push_back(calo_energy_mev);
+      time_vec_full.push_back(calo_time_ns);
+      SWCR_vector.push_back(SWCR);
+    }
+
+
+  }
+
+   if (cd_calo_counter<pcd_calo_counter){
+
+   supressed_calo_hits = true;
+
+   }
+
+  std::vector<double> gamma_tag_energy;
+  std::vector<double> gamma_tag_time;
+/////CHECKING OM NUMBER DOESNT MATCH VALUE IN ASSOCOCIATED HITS
+  //if (check_omnums(SWCR_vector)) {
+    for (size_t i = 0; i < energy_vec_full.size(); i++) {
+      bool no_match = true;
+      for (size_t j = 0; j < energy_vec.size(); j++) {
+        if (energy_vec_full.at(i) == energy_vec.at(j)) {
+          no_match = false;
+          break;
+        }
+      }
+      
+      if (no_match) {
+        gamma_tag_energy.push_back(energy_vec_full.at(i));
+        gamma_tag_time.push_back(time_vec_full.at(i));
+      }
+   // }
+    }
+
+
+
+
+
+
+//////COUNTING TRACKS PER EVENT FOR PLOTTING
+bool assoc_calo=true;
+tracks_per_event_hist->Fill(energy_vec.size(), 1);
+for (int b=0;b<energy_vec.size();b++){
+if (energy_vec.at(b)==-1){
+assoc_calo=false;}}
+if (assoc_calo==true){
+tracks_per_event_with_all_assoc_calo_hist->Fill(energy_vec.size(), 1);
+}
+else{
+tracks_per_event_with_partial_assoc_calo_hist->Fill(energy_vec.size(), 1);
+}
+
+
+//////////////3 TRACK 2 Unique ASSOC CALO ANALYSIS 
+
+
+if (energy_vec.size() == 3 && energy_vec[0] != -1 && energy_vec[1] != -1 && energy_vec[2] != -1) {
+  int unique_counter=0;
+  int repeat_calo_hit=-10;
+for (int v=0;v<selection_unqiue_vec.size();v++){
+  if (selection_unqiue_vec.at(v)==false){
+  unique_counter+=1;
+  repeat_calo_hit=v;
+  }
+}
+if (unique_counter==1){
+if (gamma_tag_energy.size()==2){
+if (gamma_tag_time.at(0)>time_vec.at(repeat_calo_hit) && gamma_tag_time.at(1)>time_vec.at(repeat_calo_hit)){//need to add in check that non-uniique calo hit is also before unique calo hit
+double total_energy_3_track=0;
+//energy_four_track_gamma_tag1->Fill(gamma_tag_energy.at(0), 1);
+//if (gamma_tag_energy.at(0)<0.6 && gamma_tag_energy.at(1)<0.6){
+std::cout<<"----Ideal Event-----------------3track-------------------------event_number: "<<event_number<<"-----------------------"<<std::endl;
+  for (int c=0;c<3;c++){
+    if (c!=repeat_calo_hit){
+    total_energy_3_track+=energy_vec.at(c);
+    }}
+energy_three_track_events->Fill(total_energy_3_track);
+combined_gamma_tag_energy_3_track->Fill(gamma_tag_energy.at(0)+gamma_tag_energy.at(1), 1);
+combined_gamma_tag_energy_3_track_and_gamma_tags->Fill(gamma_tag_energy.at(0)+gamma_tag_energy.at(1)+total_energy_3_track, 1);
+//}
+
+}
+
+
+}}}
+
+
+
+
+//////////////4 TRACK 3 Unique ASSOC CALO ANALYSIS   - pair production from calo where e+ passes through foil
+
+if (energy_vec.size() == 4 && energy_vec[0] != -1 && energy_vec[1] != -1 && energy_vec[2] != -1 && energy_vec[3] != -1) {
+  int unique_counter=0;
+  int repeat_calo_hit=-10;
+for (int v=0;v<selection_unqiue_vec.size();v++){
+  if (selection_unqiue_vec.at(v)==false){
+  unique_counter+=1;
+  repeat_calo_hit=v;
+  }
+}
+if (unique_counter==1){
+if (gamma_tag_energy.size()==1){
+if (gamma_tag_time.at(0)>time_vec.at(0) && gamma_tag_time.at(0)>time_vec.at(1) && gamma_tag_time.at(0)>time_vec.at(2) && gamma_tag_time.at(0)>time_vec.at(3)){
+double total_energy_4_track=0;
+energy_four_track_gamma_tag1->Fill(gamma_tag_energy.at(0), 1);
+if (gamma_tag_energy.at(0)<0.5){
+std::cout<<"----Ideal Event------------------------------------------event_number: "<<event_number<<"-----------------------"<<std::endl;
+  for (int c=0;c<4;c++){
+    if (c!=repeat_calo_hit){
+    total_energy_4_track+=energy_vec.at(c);}}
+energy_four_track_events->Fill(total_energy_4_track);
+}}}}}
+
+/////////////////2 TRACK 2 ASSOC CALO ANALYSIS
+//SELECT EVENTS WHERE BOTH TRACKS HAVE AN ASSOCIATED CALO HIT
+if (energy_vec.size() == 2 && energy_vec[0] != -1 && energy_vec[1] != -1) {
+//SELECT EVENTS WHERE BAD OM IS ASSOCIATED TO A TRACK
+bool are_OMs_bad=false;
+if (energy_unusable_vec[0]==true || energy_unusable_vec[1]==true){
+are_OMs_bad=true;}
+//std::cout<<"Event number: "<<event_number<<" has a bad OM associated to a track, skipping 2 track selection"<<std::endl;
+//SELECT EVENTS WHERE BOTH TRACKS HAVE A UNIQUE CALO HIT ASSOCIATED
+if (selection_unqiue_vec.at(0)==true && selection_unqiue_vec.at(1)==true){
+//SELECT EVENTS WHERE TRACKS HAVE 1 VERTEX ON FOIL
+if (particle_verticies_vec.at(0) == 1 && particle_verticies_vec.at(1) == 1){
+
+/////////////CALC BASIC PARAMETERS
+    double bb_en= energy_vec.at(0)+energy_vec.at(1);
+    double bbtavg = (time_vec.at(0)+time_vec.at(1))*0.5;
+    double bbtdif = time_vec.at(1)-time_vec.at(0);
+
+/////////CALCULATE NUMBER OF RELATED GAMMA TAGS
+      int counter_number_dependant_gamma_tags=0;
+      std::vector<int> vector_indices_of_gamma_tag;
+      int gamma_tags = gamma_tag_energy.size();
+      for (int c=0;c<gamma_tag_energy.size();c++){
+        if (check_gamma_tag(gamma_tag_time.at(c),bbtavg)==false){
+            counter_number_dependant_gamma_tags+=1;
+            vector_indices_of_gamma_tag.push_back(c);
+    }}
+    int real_gamma_tags = counter_number_dependant_gamma_tags;
+
+
+////////////VERTEX DISTANCE CALC
+bool vertex_within_bounds=false;
+double difference = sqrt(pow(vertex_posy_vec[0]-vertex_posy_vec[1],2)+pow(vertex_posz_vec[0]-vertex_posz_vec[1],2));
+if (difference<100){
+    vertex_within_bounds=true;
+} else {
+    vertex_within_bounds=false;
+}
+//PLOT VERTEX HIST
+vertex_distance_hist->Fill(difference,1);
+///////////APPLY VERTEX CUT
+    if (vertex_within_bounds==true){
+
+/////////////////////PEXT and PINT///////////////////////
+    double E[2];           // storage for particle energies [MeV]
+    double ESigma[2];      // storage for particle energy sigmas [MeV]    
+    double l[2];           // storage for particle track lengths [mm]
+    double tExp[2];        // storage for particles calo hit times (experimental) [ns]
+    double tExpSigma[2];   // storage for particles calo hit time sigmas [ns]
+    double beta[2]; // get_beta()
+    double tTOF[2]; // get_tTOF()
+    double sigmaTot[2]; // get_sigmaTot()
+
+    for (int i=0;i<2;i++){
+        E[i]            = energy_vec.at(i);
+        //ESigma[i]       = energy_vec.at(i)*0.1;
+        ESigma[i]       = getSigmaEnergy(energy_vec.at(i),this_is_data);
+        l[i]            = track_length_vec.at(i);
+        tExp[i]         = time_vec.at(i);
+        //tExpSigma[i]    = time_vec.at(i)*0.1;
+        tExpSigma[i]    = getSigmaTime(energy_vec.at(i),this_is_data);
+      //  std::cout<<"SigmaTime = "<<tExpSigma[i]<<" ns"<<std::endl;
+        beta[i]         = get_beta(E[i]);             // sqrt(_E * (_E + 2 * m_e)) / (_E + m_e)
+        tTOF[i]         = get_tTOF(l[i], beta[i]);    // _l / (_beta * Constants::LIGHT_SPEED)
+        sigmaTot[i]     = get_sigmaTot(tTOF[i], tExpSigma[i], E[i], ESigma[i]);
+       // std::cout<<Constants::LIGHT_SPEED<<std::endl;
+
+    }
+
+/////////PINT/PEXT CALC
+    double chi2int = get_chi2_int(tExp, l, beta, sigmaTot) ; // ( (tExp2 - l2/(beta2 * c )) - (tExp1 - l1/(beta1 * c )) )^2 / ( sigmaTot1 + sigmaTot2 )
+    double Pint = TMath::Prob(chi2int, 1); // returns 1 - P(a,x)
+    double chi2ext = get_chi2_ext(tExp, l, beta, sigmaTot) ; // ( (tExp2 - l2/(beta2 * c )) - (tExp1 - l1/(beta1 * c )) )^2 / ( sigmaTot1 + sigmaTot2 )
+    double Pext = TMath::Prob(chi2ext, 1); // returns 1 - P(a,x)
+
+
+/////////CALCULATE BASIC INTERNAL/EXTERNAL PARAMERTERS
+    track_length_vs_delta_t->Fill(bbtdif,l[0]+l[1],1);
+    tof_vs_delta_t->Fill(bbtdif,tTOF[0],1);
+    tof_vs_delta_t->Fill(bbtdif,tTOF[1],1);
+    beta_vs_delta_t->Fill(bbtdif,beta[0],1);
+    beta_vs_delta_t->Fill(bbtdif,beta[1],1);
+ 
+
+    
+    double delta_text;
+    double delta_tint;
+
+    double timevalue1 = time_vec.at(0);
+    double timevalue2 = time_vec.at(1);
+    bool normal_order;
+    if (timevalue1 >= timevalue2) {
+         normal_order = false;
+    } else if (timevalue2 > timevalue1) {
+         normal_order = true;
+        }
+
+  if (normal_order==true){
+    delta_text = (tTOF[1]+tTOF[0])-((time_vec.at(1)-time_vec.at(0)));
+    delta_tint = (tTOF[1]-tTOF[0])-((time_vec.at(1)-time_vec.at(0)));
+    }
+  else {
+    delta_text = (tTOF[0]+tTOF[1])-((time_vec.at(0)-time_vec.at(1)));
+    delta_tint = -((tTOF[0]-tTOF[1])-((time_vec.at(0)-time_vec.at(1))));
+  }
+
+
+    delta_the_exp_ext->Fill(tTOF[1]+tTOF[0],bbtdif,1);
+    delta_the_exp_int->Fill(tTOF[1]-tTOF[0],bbtdif,1);
+
+    
+
+/////////////FILLS BASIC HISTS
+    delta_text_hist->Fill(delta_text,1);
+    delta_tint_hist->Fill(delta_tint,1);
+    internal_external_basic_plots->Fill(delta_tint,delta_text,1);
+    Pext_hist->Fill(Pext);
+    Pint_hist->Fill(Pint);
+    Pint_Pext_hist->Fill(Pint,Pext);
+    Pint_deltat_hist->Fill(Pint,time_vec.at(0)-time_vec.at(1));
+    Pext_deltat_hist->Fill(Pext,time_vec.at(0)-time_vec.at(1));
+    bb_pext_hist->Fill(Pext,bb_en,1);
+    bb_energy_vertex_cut->Fill(bb_en, 1);
+
+
+
+///////CALC BASIC INTERNAL/EXTERNAL CUTS
+bool internal_event=false;
+bool external_event=false;
+if (delta_text<5 && delta_text>1.5 && delta_tint>-1.2 && delta_tint<1.2){
+internal_event=true;
+}
+if (internal_event==false && delta_text<1.2 && delta_text>-6){
+external_event=true;
+}
+
+
+////////////GAMMA TAG 0 CUT
+    if (real_gamma_tags==0){
+    bb_time_vertex_gamma_tag_0_cut->Fill(bbtdif, 1);
+    bb_energy_time_2D_vertex_cut->Fill(bbtdif,bb_en,1);
+    bb_energy_PEXT_PINT_3D_vertex_cut->Fill(bb_en, Pext, Pint, 1);}
+
+    if (internal_event==true && are_OMs_bad==false && real_gamma_tags==0){//if (Pext<0.01 && Pint>0.04)
+      bb_energy_vertex_gamma_tag_0_intBASIC_cut->Fill(bb_en, 1);
+    }
+
+/////////////APPLY INTERNAL EVENT CUT
+   // if (Pext<0.01 && Pint>0.04){
+      if (abs(bbtdif)<1.5){
+       //if (internal_event==true){
+
+bb_energy_vertex_int_BADom_BADg_cut->Fill(bb_en, 1);
+
+/////////////PLOTS WITHOUT GOOD GAMMA COUNTING
+        if (gamma_tag_energy.size()==0){
+      bb_energy_vertex_gamma_tag_0_int_BADom_BADg_cut->Fill(bb_en, 1);
+    }
+
+/////////////PLOTS WITHOUT BAD OMCUTS
+    if (real_gamma_tags==0){
+      bb_energy_vertex_gamma_tag_0_int_BADom_cut->Fill(bb_en, 1);
+    }
+
+
+      if (are_OMs_bad==false){
+      
+          bb_energy_vertex_int_cut->Fill(bb_en, 1);
+////////////APPLY GAMMA TAG CUT
+    if (real_gamma_tags==0){
+///////////FIND THE EXTRA GAMMA TAG EVENTS AND PLOT THEIR TIME
+        if (gamma_tag_energy.size()!=0){
+          for (int w=0;w<gamma_tag_energy.size();w++){
+            gamma_tag_time_no_real_gamma_int->Fill(gamma_tag_time.at(w)-bbtavg, 1);
+          }}
+
+          bb_energy_vertex_gamma_tag_0_int_cut->Fill(bb_en, 1);
+          std::cout<<run_number<<" "<<event_number<<std::endl;
+////////////APPLY 300 KeV MIN CALO CUT
+    if (energy_vec.at(0)>0.3 && energy_vec.at(1)>0.3){
+          bb_energy_vertex_gamma_tag_0_int_300mincalo_cut->Fill(bb_en, 1);
+////////////APPLY NO PTD CALOS CUT
+    if (supressed_calo_hits==false){
+          bb_energy_vertex_gamma_tag_0_int_300mincalo_noptdcalos_cut->Fill(bb_en, 1);//EQUIVILANT TO PREVIOUS ANALYSIS CUT IN THOERY - TURNS OUT TO NOT BE TRUE AS CALOS ARE CUT TWICE
+    }}}
+    
+////////////APPLY GAMMA TAG 1 CUT
+      if (real_gamma_tags==1){
+          gamma_tag_vertex_gamma_tag_1_int_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(0)), 1);
+          bb_energy_vertex_gamma_tag_1_int_cut->Fill(bb_en, 1);
+          
+          if (gamma_tag_time.at(vector_indices_of_gamma_tag.at(0))>time_vec.at(0) && gamma_tag_time.at(vector_indices_of_gamma_tag.at(0))>time_vec.at(1)){
+            gamma_tag_vertex_gamma_tag_1_int_epair_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(0)), 1);
+            if (gamma_tag_energy.at(vector_indices_of_gamma_tag.at(0))<0.511){
+              bb_energy_vertex_gamma_tag_1_int_epair_cut->Fill(bb_en, 1);
+            }
+          }}
+
+      if (real_gamma_tags==0){
+     
+///////////////STANDARD INTERNAL BB EVENT OUTPUT
+    std::cout << "----------------------event_number: "<<event_number<<"-----------------------"<<std::endl;
+  std::cout << "Gamma tag: "<<std::endl;
+  for (size_t i = 0; i < gamma_tag_time.size(); ++i) {
+      std::cout << "--GAMMA-- " << i << std::endl;
+      std::cout << "time: " << gamma_tag_time[i] << std::endl;
+      std::cout << " energy: " << gamma_tag_energy[i] << std::endl;
+  }
+  std::cout << std::endl;
+  std::cout << "Associated hit "<<std::endl;
+  for (size_t i = 0; i < time_vec.size(); ++i) {
+      std::cout << "--TRACK-- " << i << std::endl;
+      std::cout << "time: " << time_vec[i] << std::endl;
+      std::cout << "energy: " << energy_vec[i] << std::endl;
+      std::cout << "track_length: " << track_length_vec[i] << std::endl;
+      std::cout << "vertex_pos: (" << vertex_posx_vec[i] << ", " << vertex_posy_vec[i] << ", " << vertex_posz_vec[i] << ") " << std::endl;
+      std::cout << "first_direction: (" << first_direction_vec[i].x() << ", " << first_direction_vec[i].y() << ", " << first_direction_vec[i].z() << ") " << std::endl;
+      std::cout<<"Pext = "<<Pext<<std::endl;
+      std::cout<<"Pint = "<<Pint<<std::endl;
+      std::cout<<"difference = "<<difference<<std::endl;
+      std::cout<<"Tracks didnt had multi-fit: "<<tracker_hits_unique_event_value<<std::endl;
+      std::cout<<"Particle vertex count: "<<particle_verticies_vec.at(i)<<std::endl;
+      std::cout<<"One of the tracks has more than 1 hit: "<<track_has_2_calos<<std::endl;
+      std::cout<<"surpressed calo hits "<<supressed_calo_hits<<std::endl;
+  }
+  std::cout << std::endl;
+
+    }}}//END OF INTERNAL EVENT CUT
+
+
+//////////////APPLY EXTERNAL EVENT CUT
+    if (Pint<0.04 && real_gamma_tags==0 && are_OMs_bad==false){
+      bb_energy_vertex_gamma_tag_0_extPINT_cut->Fill(bb_en, 1);
+    }
+    //if (external_event==true){//
+    if (abs(bbtdif)>2){//
+
+
+ if (are_OMs_bad==false){
+bb_energy_vertex_ext_cut->Fill(bb_en, 1);}
+
+/////////////PLOTS WITHOUT GOOD GAMMA COUNTING
+        if (gamma_tag_energy.size()==0){
+      bb_energy_vertex_gamma_tag_0_ext_BADom_BADg_cut->Fill(bb_en, 1);
+    }
+
+/////////////PLOTS WITHOUT BAD OMCUTS
+    if (real_gamma_tags==0){
+      bb_energy_vertex_gamma_tag_0_ext_BADom_cut->Fill(bb_en, 1);
+    }
+
+
+        if (are_OMs_bad==false){
+/////////////APPLY GAMMA TAG CUT
+    if (real_gamma_tags==0){
+      bb_energy_vertex_gamma_tag_0_ext_cut->Fill(bb_en, 1);
+    }
+/////////////APPLY GAMMA TAG 1 CUT
+    if (real_gamma_tags==1){
+      bb_energy_vertex_gamma_tag_1_ext_cut->Fill(bb_en, 1);
+      gamma_tag_vertex_gamma_tag_1_ext_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(0)), 1);
+      gamma_tag_1_time_bbavg_vertex_gamma_tag_1_ext_cut->Fill(bbtavg-gamma_tag_time.at(vector_indices_of_gamma_tag.at(0)), 1);
+    }
+/////////////APPLY GAMMA TAG 2 CUT
+    if (real_gamma_tags==2){
+      bb_energy_vertex_gamma_tag_2_ext_cut->Fill(bb_en, 1);
+      gamma_tag_vertex_gamma_tag_2_ext_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(0)), 1);
+      gamma_tag_vertex_gamma_tag_2_ext_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(1)), 1);
+      gamma_tag_2_time_bbavg_vertex_gamma_tag_2_ext_cut->Fill(bbtavg-gamma_tag_time.at(vector_indices_of_gamma_tag.at(0)), 1);
+      gamma_tag_2_time_bbavg_vertex_gamma_tag_2_ext_cut->Fill(bbtavg-gamma_tag_time.at(vector_indices_of_gamma_tag.at(1)), 1);
+    }
+/////////////APPLY GAMMA TAG 3 CUT
+    if (real_gamma_tags==3){
+      bb_energy_vertex_gamma_tag_3_ext_cut->Fill(bb_en, 1);
+      gamma_tag_vertex_gamma_tag_3_ext_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(0)), 1);
+      gamma_tag_vertex_gamma_tag_3_ext_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(1)), 1);
+      gamma_tag_vertex_gamma_tag_3_ext_cut->Fill(gamma_tag_energy.at(vector_indices_of_gamma_tag.at(2)), 1);
+      gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut->Fill(bbtavg-gamma_tag_time.at(vector_indices_of_gamma_tag.at(0)), 1);
+      gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut->Fill(bbtavg-gamma_tag_time.at(vector_indices_of_gamma_tag.at(1)), 1);
+      gamma_tag_3_time_bbavg_vertex_gamma_tag_3_ext_cut->Fill(bbtavg-gamma_tag_time.at(vector_indices_of_gamma_tag.at(2)), 1);
+      if (bb_en>5){
+        std::cout << "--------**************************--------------HIGH ENERGY 3 GAMMA TAG EVENT: "<<event_number<<"---****************--------------------"<<std::endl;
+      }
+    }
+
+    
+    }}}
+}}}
+
+////////////////////////////////////////////////
+  event_number++;
+  return dpp::base_module::PROCESS_SUCCESS;
+}

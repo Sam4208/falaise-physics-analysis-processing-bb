@@ -1,0 +1,199 @@
+----------------------event_number: 1137-----------------------
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 0
+energy: 0.198301
+track_length: 369.355
+vertex_pos: (-0.125, 1031.83, -557.589) 
+first_direction: (0.953168, -0.117879, 0.278525) 
+Pext = 0.00084245
+Pint = 0.374649
+difference = 44.7864
+Tracks didnt had multi-fit: 1
+--TRACK-- 1
+time: 1.15503
+energy: 0.428142
+track_length: 549.627
+vertex_pos: (0.125, 1075.01, -569.462) 
+first_direction: (0.644432, -0.636385, 0.423935) 
+Pext = 0.00084245
+Pint = 0.374649
+difference = 44.7864
+Tracks didnt had multi-fit: 1
+
+----------------------event_number: 2028-----------------------EVENT 0
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 0.158691
+energy: 0.59147
+track_length: 362.276
+vertex_pos: (-0.125, 1576.83, -596.063) 
+first_direction: (-0.98209, -0.18841, 6.46173e-05) 
+Pext = 7.34159e-06
+Pint = 0.756728
+difference = 8.30953
+Tracks didnt had multi-fit: 1
+--TRACK-- 1
+time: 0
+energy: 0.535409
+track_length: 362.064
+vertex_pos: (0.125, 1585.12, -595.573) 
+first_direction: (0.985036, -0.167668, -0.0399047) 
+Pext = 7.34159e-06
+Pint = 0.756728
+difference = 8.30953
+Tracks didnt had multi-fit: 1
+
+----------------------event_number: 2426-----------------------
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 0.90332
+energy: 0.172318
+track_length: 563.767
+vertex_pos: (-0.125, 969.523, -324.772) 
+first_direction: (0.621642, -0.782632, 0.0323836) 
+Pext = 0.000463249
+Pint = 0.466934
+difference = 30.6403
+Tracks didnt had multi-fit: 1
+--TRACK-- 1
+time: 0
+energy: 0.491167
+track_length: 326.345
+vertex_pos: (-0.125, 995.189, -308.036) 
+first_direction: (0.947269, -0.256803, -0.191658) 
+Pext = 0.000463249
+Pint = 0.466934
+difference = 30.6403
+Tracks didnt had multi-fit: 1
+
+----------------------event_number: 2439-----------------------EVENT 1
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 0.167969
+energy: 0.474353
+track_length: 443.806
+vertex_pos: (-0.125, -1286.87, -311.998) 
+first_direction: (0.814922, -0.345135, 0.4656) 
+Pext = 1.41652e-07
+Pint = 0.9854
+difference = 10.2942
+Tracks didnt had multi-fit: 1
+--TRACK-- 1
+time: 0
+energy: 0.617429
+track_length: 414.996
+vertex_pos: (0.125, -1276.64, -310.836) 
+first_direction: (0.847611, -0.110543, -0.518976) 
+Pext = 1.41652e-07
+Pint = 0.9854
+difference = 10.2942
+Tracks didnt had multi-fit: 1
+
+----------------------event_number: 3563-----------------------
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 1.32129
+energy: 0.519997
+track_length: 838.406
+vertex_pos: (0.125, -1425.44, -1156.77) 
+first_direction: (-0.451484, -0.875859, 0.170388) 
+Pext = 2.83477e-07
+Pint = 0.667981
+difference = 28.0422
+Tracks didnt had multi-fit: 1
+--TRACK-- 1
+time: 0
+energy: 0.216648
+track_length: 479.107
+vertex_pos: (0.125, -1408.04, -1178.77) 
+first_direction: (-0.663587, -0.524822, -0.533118) 
+Pext = 2.83477e-07
+Pint = 0.667981
+difference = 28.0422
+Tracks didnt had multi-fit: 1
+
+----------------------event_number: 4365-----------------------EVENT 2
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 0
+energy: 1.51289
+track_length: 637.557
+vertex_pos: (0.125, 1830.3, 366.059) 
+first_direction: (0.55254, -0.827873, 0.096574) 
+Pext = 4.8493e-06
+Pint = 0.805707
+difference = 27.5145
+Tracks didnt had multi-fit: 1
+--TRACK-- 1
+time: 0
+energy: 0.10956
+track_length: 416.377
+vertex_pos: (0.125, 1825.51, 338.966) 
+first_direction: (-0.861689, -0.500292, 0.0848492) 
+Pext = 4.8493e-06
+Pint = 0.805707
+difference = 27.5145
+Tracks didnt had multi-fit: 1
+
+----------------------event_number: 4392-----------------------EVENT 3
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 0
+energy: 0.418045
+track_length: 376.093
+vertex_pos: (-0.125, -1483.53, -797.025) 
+first_direction: (-0.930037, -0.365976, -0.0330409) 
+Pext = 7.85144e-06
+Pint = 0.634118
+difference = 5.29264
+Tracks didnt had multi-fit: 0
+--TRACK-- 1
+time: 0.104492
+energy: 0.649063
+track_length: 354.59
+vertex_pos: (0.125, -1478.41, -795.714) 
+first_direction: (0.984821, -0.0880606, -0.149575) 
+Pext = 7.85144e-06
+Pint = 0.634118
+difference = 5.29264
+Tracks didnt had multi-fit: 0
+
+----------------------event_number: 5182-----------------------EVENT 5
+Gamma tag: 
+
+Associated hit 
+--TRACK-- 0
+time: 0
+energy: 0.702061
+track_length: 362.06
+vertex_pos: (0.125, -744.934, 1032.39) 
+first_direction: (0.98397, -0.178108, 0.00896422) 
+Pext = 8.39341e-08
+Pint = 0.673115
+difference = 21.1362
+Tracks didnt had multi-fit: 1
+--TRACK-- 1
+time: 0.177734
+energy: 1.18476
+track_length: 375.895
+vertex_pos: (0.125, -727.303, 1044.04) 
+first_direction: (-0.925862, -0.377114, -0.0237803) 
+Pext = 8.39341e-08
+Pint = 0.673115
+difference = 21.1362
+Tracks didnt had multi-fit: 1

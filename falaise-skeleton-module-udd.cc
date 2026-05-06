@@ -7,6 +7,8 @@ const double CALO_ADC2MV = 2500./4096; // in mV/tick
 const double CALO_SAMPLING_PERIOD_NS = 0.390625; // in ns
 const double CALO_TDC2SEC = 6.25E-9; // in seconds
 const double TRACKER_TDC2SEC = 12.5E-9; // in seconds
+const double TRACKER_TDC2nSEC = 12.5; // in useconds
+const double topbot_conv = 10E-6; // in ms
 
 class falaise_skeleton_module_udd : public dpp::chain_module
 {
@@ -141,20 +143,27 @@ dpp::chain_module::process_status falaise_skeleton_module_udd::process (datatool
 	  // only consider the front times here
 	  const auto & udd_tracker_front_times = udd_tracker_hit->get_times().front();
 
-	  double udd_tracker_anode_time = -1;
-	  double udd_tracker_bottom_cathode_time = -1;
-	  double udd_tracker_top_cathode_time = -1;
+	  int64_t udd_tracker_anode_time = -1;
+	  int64_t udd_tracker_bottom_cathode_time = -1;
+	  int64_t udd_tracker_top_cathode_time = -1;
 
 	  const uint16_t R0 = snemo::datamodel::tracker_digitized_hit::ANODE_R0;
+    double_t t0;
 
 	  if (udd_tracker_front_times.has_anode_time(R0))
-	    udd_tracker_anode_time = udd_tracker_front_times.get_anode_time(R0) * TRACKER_TDC2SEC;
-
-	  if (udd_tracker_front_times.has_bottom_cathode_time())
+	    udd_tracker_anode_time = udd_tracker_front_times.get_anode_time(R0);
+      t0 = udd_tracker_anode_time*TRACKER_TDC2nSEC;
+      std::cout<<"tracker_time_anode:     ---"<<t0<<std::endl;
+	  
+    if (udd_tracker_front_times.has_bottom_cathode_time())
 	    udd_tracker_bottom_cathode_time = udd_tracker_front_times.get_bottom_cathode_time();
-
-	  if (udd_tracker_front_times.has_top_cathode_time())
+      double_t t5 = udd_tracker_bottom_cathode_time*TRACKER_TDC2nSEC-t0;
+      std::cout<<"tracker_time_bottom:     ---"<<t5<<std::endl;
+	  
+    if (udd_tracker_front_times.has_top_cathode_time())
 	    udd_tracker_top_cathode_time = udd_tracker_front_times.get_top_cathode_time();
+      double_t t6 = udd_tracker_top_cathode_time*TRACKER_TDC2nSEC-t0;
+      std::cout<<"tracker_time_top:     ---"<<t6<<std::endl;
 
 	  std::cout << " - " << udd_tracker_geom_id << " "
 		    << (udd_tracker_front_times.has_anode_time(R0) ? "with R0 " : "without R0 ")
